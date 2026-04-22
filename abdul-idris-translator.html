@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abdul Idris — English to Arabic Translator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Tajawal:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold:       #C9A84C;
+    --gold-light: #E8C96A;
+    --gold-pale:  #F5E9C0;
+    --gold-deep:  #8B6914;
+    --gold-glow:  rgba(201,168,76,0.18);
+    --grey-900:   #1A1A18;
+    --grey-800:   #242420;
+    --grey-700:   #2E2E2A;
+    --grey-600:   #3D3D38;
+    --grey-400:   #6E6D67;
+    --grey-200:   #B4B2A9;
+    --grey-100:   #D9D7CE;
+    --grey-50:    #F1EFE8;
+    --bg:         #141412;
+    --surface:    #1E1E1B;
+    --surface2:   #252521;
+    --border:     rgba(201,168,76,0.15);
+    --border2:    rgba(201,168,76,0.30);
+    --text:       #EDE9DE;
+    --text-muted: #8A8880;
+    --text-dim:   #5A5855;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background ornament ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(201,168,76,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 80% 90%, rgba(201,168,76,0.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .geo-pattern {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.04;
+    background-image:
+      repeating-linear-gradient(45deg, var(--gold) 0, var(--gold) 1px, transparent 0, transparent 50%),
+      repeating-linear-gradient(-45deg, var(--gold) 0, var(--gold) 1px, transparent 0, transparent 50%);
+    background-size: 40px 40px;
+  }
+
+  /* ── Layout ── */
+  .wrapper {
+    position: relative; z-index: 1;
+    max-width: 900px; margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2rem 0 2.5rem;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 3rem;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 16px;
+  }
+  .logo-mark {
+    width: 48px; height: 48px; position: relative;
+    flex-shrink: 0;
+  }
+  .logo-mark svg { width: 100%; height: 100%; }
+
+  .logo-text h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px; font-weight: 600;
+    color: var(--gold-light);
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+  .logo-text p {
+    font-size: 11px; letter-spacing: 0.15em;
+    color: var(--text-muted); margin-top: 4px;
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .header-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; letter-spacing: 0.1em;
+    color: var(--gold);
+    border: 0.5px solid var(--border2);
+    padding: 6px 14px; border-radius: 2px;
+    background: rgba(201,168,76,0.06);
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+  .pulse {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--gold);
+    animation: pulseDot 2s ease infinite;
+  }
+
+  /* ── Main cards ── */
+  .translator-grid {
+    display: grid;
+    grid-template-columns: 1fr 60px 1fr;
+    gap: 0;
+    align-items: start;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+  }
+  .card-left  { border-radius: 4px 0 0 4px; }
+  .card-right { border-radius: 0 4px 4px 0; }
+
+  .card-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--surface2);
+  }
+  .lang-tag {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--gold); font-family: 'DM Mono', monospace;
+  }
+
+  .mic-btn {
+    width: 32px; height: 32px; border-radius: 2px;
+    background: transparent;
+    border: 0.5px solid var(--border2);
+    color: var(--gold);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .mic-btn:hover { background: var(--gold-glow); border-color: var(--gold); }
+  .mic-btn.recording {
+    background: rgba(226,75,74,0.15);
+    border-color: #e24b4a;
+    color: #e24b4a;
+    animation: pulseDot 0.8s infinite;
+  }
+
+  textarea {
+    width: 100%; border: none; outline: none; resize: none;
+    background: transparent; color: var(--text);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px; font-weight: 300; line-height: 1.8;
+    padding: 20px 18px;
+    min-height: 220px;
+    caret-color: var(--gold);
+  }
+  textarea::placeholder { color: var(--text-dim); font-style: italic; }
+
+  .card-bottom {
+    padding: 12px 18px;
+    border-top: 0.5px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2);
+  }
+
+  .char-count {
+    font-size: 11px; color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    margin-left: auto;
+  }
+
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 7px 16px; border-radius: 2px;
+    border: 0.5px solid var(--border2);
+    background: transparent; color: var(--text-muted);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn:hover { color: var(--text); border-color: var(--gold); background: var(--gold-glow); }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-gold {
+    background: var(--gold); color: var(--bg);
+    border-color: var(--gold); font-weight: 400;
+  }
+  .btn-gold:hover { background: var(--gold-light); border-color: var(--gold-light); color: var(--bg); }
+
+  /* ── Arrow divider ── */
+  .arrow-col {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding-top: 80px; gap: 12px;
+  }
+  .arrow-line {
+    width: 0.5px; height: 50px; background: var(--border2);
+  }
+  .arrow-icon {
+    width: 36px; height: 36px;
+    border: 0.5px solid var(--border2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold); background: var(--surface2);
+    font-size: 14px;
+  }
+
+  /* ── Output area ── */
+  .output-body {
+    padding: 20px 18px;
+    min-height: 220px;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 20px; font-weight: 300; line-height: 1.9;
+    direction: rtl; text-align: right;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .output-placeholder {
+    color: var(--text-dim); font-style: italic;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px; direction: ltr; text-align: left;
+  }
+
+  .status-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+  }
+  .spinner {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    border-top-color: var(--gold);
+    animation: spin 0.7s linear infinite;
+    display: none; flex-shrink: 0;
+  }
+
+  /* ── Ornamental separator ── */
+  .ornament {
+    display: flex; align-items: center; gap: 16px;
+    margin: 3rem 0 2rem;
+    animation: fadeUp 0.9s 0.4s ease both;
+  }
+  .ornament-line { flex: 1; height: 0.5px; background: var(--border); }
+  .ornament-diamond {
+    width: 8px; height: 8px; background: var(--gold);
+    transform: rotate(45deg); flex-shrink: 0;
+  }
+  .ornament-text {
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--text-muted); font-family: 'DM Mono', monospace;
+  }
+
+  /* ── History ── */
+  .history-section {
+    display: none;
+    animation: fadeUp 0.6s ease both;
+  }
+  .history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px; margin-top: 1.25rem;
+  }
+  .history-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    padding: 14px 16px; border-radius: 3px;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .history-card:hover { border-color: var(--border2); background: var(--surface2); }
+  .h-en {
+    font-size: 13px; color: var(--text-muted);
+    margin-bottom: 8px; font-family: 'DM Mono', monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .h-ar {
+    font-size: 16px; direction: rtl; text-align: right;
+    color: var(--text); font-family: 'Tajawal', sans-serif;
+    line-height: 1.6;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .section-label {
+    font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--gold); font-family: 'DM Mono', monospace;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::before {
+    content: ''; width: 20px; height: 0.5px; background: var(--gold);
+  }
+
+  /* ── Footer ── */
+  footer {
+    margin-top: 4rem; padding-top: 1.5rem;
+    border-top: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.08em;
+    animation: fadeUp 1s 0.5s ease both;
+  }
+  .footer-brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px; color: var(--gold); letter-spacing: 0.1em;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 680px) {
+    .translator-grid {
+      grid-template-columns: 1fr;
+    }
+    .card-left  { border-radius: 4px 4px 0 0; }
+    .card-right { border-radius: 0 0 4px 4px; }
+    .arrow-col  { padding-top: 0; flex-direction: row; padding: 14px 0; }
+    .arrow-line { height: 0.5px; width: 30px; }
+    header { flex-direction: column; gap: 16px; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="geo-pattern"></div>
+
+<div class="wrapper">
+
+  <header>
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="24,4 44,14 44,34 24,44 4,34 4,14" fill="none" stroke="#C9A84C" stroke-width="0.8" opacity="0.6"/>
+          <polygon points="24,10 38,18 38,30 24,38 10,30 10,18" fill="none" stroke="#C9A84C" stroke-width="0.5" opacity="0.3"/>
+          <circle cx="24" cy="24" r="6" fill="none" stroke="#C9A84C" stroke-width="1"/>
+          <circle cx="24" cy="24" r="2.5" fill="#C9A84C"/>
+          <line x1="24" y1="4"  x2="24" y2="18" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+          <line x1="24" y1="30" x2="24" y2="44" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+          <line x1="4"  y1="14" x2="18" y2="21" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+          <line x1="30" y1="27" x2="44" y2="34" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+          <line x1="44" y1="14" x2="30" y2="21" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+          <line x1="18" y1="27" x2="4"  y2="34" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <h1>Abdul Idris</h1>
+        <p>English → Arabic AI Translator</p>
+      </div>
+    </div>
+    <div class="header-badge">
+      <span class="pulse"></span>
+      AI Powered
+    </div>
+  </header>
+
+  <div class="translator-grid">
+
+    <!-- Left: English input -->
+    <div class="card card-left">
+      <div class="card-top">
+        <span class="lang-tag">English</span>
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Voice input">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0014 0"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="8"  y1="22" x2="16" y2="22"/>
+          </svg>
+        </button>
+      </div>
+      <textarea id="inputText" placeholder="Begin typing your English text here, or use the microphone above…" maxlength="2000" oninput="onInput()"></textarea>
+      <div class="card-bottom">
+        <button class="btn" onclick="clearAll()">Clear</button>
+        <span class="char-count" id="charCount">0 / 2000</span>
+        <button class="btn btn-gold" onclick="translate()">Translate →</button>
+      </div>
+    </div>
+
+    <!-- Arrow divider -->
+    <div class="arrow-col">
+      <div class="arrow-line"></div>
+      <div class="arrow-icon">⟶</div>
+      <div class="arrow-line"></div>
+    </div>
+
+    <!-- Right: Arabic output -->
+    <div class="card card-right">
+      <div class="card-top">
+        <span class="lang-tag">العربية</span>
+        <button class="btn" id="copyBtn" onclick="copyOutput()" style="display:none;padding:5px 12px;">Copy</button>
+      </div>
+      <div class="output-body" id="outputArea">
+        <span class="output-placeholder">Arabic translation will appear here…</span>
+      </div>
+      <div class="card-bottom">
+        <div class="status-row">
+          <div class="spinner" id="spinner"></div>
+          <span id="statusText">Ready</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- History -->
+  <div id="historySection" class="history-section">
+    <div class="ornament">
+      <div class="ornament-line"></div>
+      <div class="ornament-diamond"></div>
+      <span class="ornament-text">Recent Translations</span>
+      <div class="ornament-diamond"></div>
+      <div class="ornament-line"></div>
+    </div>
+    <div class="history-grid" id="historyGrid"></div>
+  </div>
+
+  <footer>
+    <span class="footer-brand">Abdul Idris</span>
+    <span>Powered by Claude · Modern Standard Arabic</span>
+    <span>Press Ctrl+Enter to translate</span>
+  </footer>
+
+</div>
+
+<script>
+  let history = [];
+  let isRecording = false;
+  let recognition = null;
+
+  function onInput() {
+    const v = document.getElementById('inputText').value;
+    document.getElementById('charCount').textContent = v.length + ' / 2000';
+  }
+
+  function setStatus(msg, loading) {
+    document.getElementById('statusText').textContent = msg;
+    document.getElementById('spinner').style.display = loading ? 'inline-block' : 'none';
+  }
+
+  async function translate() {
+    const text = document.getElementById('inputText').value.trim();
+    if (!text) { setStatus('Please enter some text.', false); return; }
+
+    const out = document.getElementById('outputArea');
+    out.innerHTML = '';
+    setStatus('Translating…', true);
+    document.getElementById('copyBtn').style.display = 'none';
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: 'You are Abdul Idris, a master English to Arabic translator. Translate the given English text into fluent, eloquent Modern Standard Arabic (الفصحى). Return ONLY the Arabic translation — no explanations, no romanization, no extra commentary whatsoever.',
+          messages: [{ role: 'user', content: 'Translate to Arabic: ' + text }]
+        })
+      });
+      const data = await resp.json();
+      const arabic = data.content?.[0]?.text?.trim() || '';
+      if (!arabic) throw new Error('Empty response');
+
+      out.textContent = arabic;
+      setStatus('Translation complete', false);
+      document.getElementById('copyBtn').style.display = 'inline-flex';
+
+      history.unshift({ en: text, ar: arabic });
+      if (history.length > 6) history.pop();
+      renderHistory();
+    } catch (e) {
+      out.innerHTML = '<span class="output-placeholder">Translation failed — please try again.</span>';
+      setStatus('Error: ' + (e.message || 'Unknown error'), false);
+    }
+  }
+
+  function clearAll() {
+    document.getElementById('inputText').value = '';
+    document.getElementById('outputArea').innerHTML = '<span class="output-placeholder">Arabic translation will appear here…</span>';
+    document.getElementById('charCount').textContent = '0 / 2000';
+    document.getElementById('copyBtn').style.display = 'none';
+    setStatus('Ready', false);
+  }
+
+  function copyOutput() {
+    const txt = document.getElementById('outputArea').textContent;
+    navigator.clipboard?.writeText(txt).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+    });
+  }
+
+  function toggleMic() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      setStatus('Speech recognition not supported here.', false); return;
+    }
+    if (isRecording) { recognition && recognition.stop(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SR();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onstart = () => {
+      isRecording = true;
+      document.getElementById('micBtn').classList.add('recording');
+      setStatus('Listening…', false);
+    };
+    recognition.onresult = (e) => {
+      let final = '', interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) final += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      const ta = document.getElementById('inputText');
+      ta.value = (ta.value + final + interim).trim();
+      onInput();
+    };
+    recognition.onerror = (e) => { setStatus('Mic error: ' + e.error, false); stopMic(); };
+    recognition.onend = () => {
+      stopMic();
+      if (document.getElementById('inputText').value.trim()) translate();
+    };
+    recognition.start();
+  }
+
+  function stopMic() {
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    setStatus('Ready', false);
+  }
+
+  function renderHistory() {
+    if (!history.length) return;
+    document.getElementById('historySection').style.display = 'block';
+    const grid = document.getElementById('historyGrid');
+    grid.innerHTML = history.map((h, i) =>
+      `<div class="history-card" onclick="loadHistory(${i})">
+        <div class="h-en">${h.en.slice(0,60).replace(/</g,'&lt;')}${h.en.length > 60 ? '…' : ''}</div>
+        <div class="h-ar">${h.ar.replace(/</g,'&lt;')}</div>
+      </div>`
+    ).join('');
+  }
+
+  function loadHistory(i) {
+    const h = history[i];
+    document.getElementById('inputText').value = h.en;
+    onInput();
+    document.getElementById('outputArea').textContent = h.ar;
+    document.getElementById('copyBtn').style.display = 'inline-flex';
+    setStatus('Loaded from history', false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('inputText').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) translate();
+  });
+</script>
+</body>
+</html>
